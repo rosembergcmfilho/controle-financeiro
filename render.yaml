@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: controle-financeiro
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    envVars:
+      - key: TELEGRAM_TOKEN
+        sync: false

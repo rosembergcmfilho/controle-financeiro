@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meu controle financeiro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f5f4;
+      --card: #ffffff;
+      --border: #e5e5e4;
+      --text-primary: #1c1c1a;
+      --text-secondary: #6b6b68;
+      --accent: #378ADD;
+      --green: #639922;
+      --coral: #D85A30;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
+    .subtitle { color: var(--text-secondary); font-size: 14px; margin: 0 0 24px; }
+    .grid-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .metric-card {
+      background: #ececea;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .metric-label { font-size: 13px; color: var(--text-secondary); margin: 0 0 4px; }
+    .metric-value { font-size: 24px; font-weight: 500; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 16px; font-weight: 500; margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: var(--text-secondary); font-weight: 500; padding: 6px 8px; border-bottom: 0.5px solid var(--border); }
+    td { padding: 8px; border-top: 0.5px solid var(--border); }
+    .valor-gasto { color: var(--coral); }
+    .valor-receita { color: var(--green); }
+    .empty { color: var(--text-secondary); font-size: 13px; padding: 12px 0; }
+    canvas { max-height: 260px; }
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Meu controle financeiro</h1>
+    <p class="subtitle">Resumo de {{ mes_ano }}</p>
+
+    <div class="grid-metrics">
+      <div class="metric-card">
+        <p class="metric-label">Total gasto no mês</p>
+        <p class="metric-value">R$ {{ "%.2f"|format(total_mes) }}</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Maior categoria</p>
+        <p class="metric-value">{{ maior_categoria }}</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Categorias ativas</p>
+        <p class="metric-value">{{ categorias|length }}</p>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <h2>Gastos por categoria ({{ mes_ano }})</h2>
+        {% if categorias %}
+        <canvas id="chartCategorias"></canvas>
+        {% else %}
+        <p class="empty">Nenhum gasto registrado este mês ainda.</p>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h2>Histórico mensal</h2>
+        {% if historico %}
+        <canvas id="chartHistorico"></canvas>
+        {% else %}
+        <p class="empty">Ainda sem histórico suficiente.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Últimos lançamentos</h2>
+      {% if lancamentos %}
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Categoria</th><th>Descrição</th><th style="text-align:right">Valor</th></tr>
+        </thead>
+        <tbody>
+          {% for id_, valor, categoria, descricao, tipo, criado_em in lancamentos %}
+          <tr>
+            <td>{{ criado_em[:10] }}</td>
+            <td>{{ categoria }}</td>
+            <td>{{ descricao }}</td>
+            <td style="text-align:right" class="{{ 'valor-receita' if tipo == 'receita' else 'valor-gasto' }}">
+              {{ '+' if tipo == 'receita' else '-' }}R$ {{ "%.2f"|format(valor) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">Nenhum lançamento ainda. Mande uma mensagem pro bot no Telegram!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const corAccent = '#378ADD';
+    const corCoral = '#D85A30';
+    const corGreen = '#639922';
+    const corPurple = '#7F77DD';
+    const corAmber = '#BA7517';
+    const corTeal = '#1D9E75';
+    const paleta = [corAccent, corCoral, corGreen, corPurple, corAmber, corTeal];
+
+    {% if categorias %}
+    new Chart(document.getElementById('chartCategorias'), {
+      type: 'doughnut',
+      data: {
+        labels: [{% for nome, valor in categorias %}'{{ nome }}',{% endfor %}],
+        datasets: [{
+          data: [{% for nome, valor in categorias %}{{ valor }},{% endfor %}],
+          backgroundColor: paleta,
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } } }
+      }
+    });
+    {% endif %}
+
+    {% if historico %}
+    new Chart(document.getElementById('chartHistorico'), {
+      type: 'bar',
+      data: {
+        labels: [{% for mes, total in historico %}'{{ mes }}',{% endfor %}],
+        datasets: [{
+          label: 'Total gasto',
+          data: [{% for mes, total in historico %}{{ total }},{% endfor %}],
+          backgroundColor: corAccent,
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+    {% endif %}
+  </script>
+</body>
+</html>
