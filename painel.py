@@ -3,9 +3,11 @@ Painel web simples para visualizar os lançamentos financeiros.
 Lê do mesmo banco SQLite usado pelo bot do Telegram.
 """
 
+import os
 from datetime import datetime, timezone
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 
+import db
 from db import (
     init_db,
     resumo_mes_todos,
@@ -17,6 +19,12 @@ from db import (
 )
 
 app = Flask(__name__)
+
+# Token temporário só pra acionar o seed de dados reais uma única vez em
+# produção, via /admin/seed?token=... . Remova esta rota e a variável
+# SEED_TOKEN do Render depois de usar.
+SEED_TOKEN = os.environ.get("SEED_TOKEN", "")
+SEED_CHAT_ID_ENV = os.environ.get("SEED_CHAT_ID", "0")
 
 
 @app.route("/")
@@ -51,9 +59,37 @@ def index():
     )
 
 
+@app.route("/admin/seed")
+def admin_seed():
+    """
+    Rota temporária pra popular o banco de produção com os dados financeiros
+    reais do Berg, uma única vez. Protegida por token (SEED_TOKEN) e usa o
+    chat_id definido em SEED_CHAT_ID. Remover depois de usar.
+    """
+    token = request.args.get("token", "")
+    if not SEED_TOKEN or token != SEED_TOKEN:
+        return "Não autorizado.", 403
+
+    chat_id = int(SEED_CHAT_ID_ENV or 0)
+    if chat_id == 0:
+        return "SEED_CHAT_ID não configurado.", 400
+
+    from seed_logic import already_seeded, rodar_seed
+
+    init_db()
+
+    if already_seeded(chat_id):
+        return (
+            f"<pre>AVISO: chat_id {chat_id} já tem cartões cadastrados — "
+            "nada foi feito, para não duplicar dados.</pre>"
+        )
+
+    log = rodar_seed(chat_id)
+    return f"<pre>{log}</pre>"
+
+
 if __name__ == "__main__":
     init_db()
-    import os
 
     porta = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=porta, debug=False)
