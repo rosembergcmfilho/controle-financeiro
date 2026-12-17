@@ -7,6 +7,7 @@ HTTP — por isso o painel roda na thread principal e o bot roda em
 background numa thread separada.
 """
 
+import asyncio
 import logging
 import os
 import threading
@@ -20,6 +21,13 @@ logger = logging.getLogger(__name__)
 
 
 def rodar_bot():
+    # run_polling precisa de um event loop asyncio associado à thread atual.
+    # Como esta função roda numa thread secundária (não a principal), o
+    # Python não cria esse loop automaticamente — criamos e registramos
+    # um manualmente antes de tudo.
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+
     from telegram.ext import Application, CommandHandler, MessageHandler, filters
     from telegram import Update
     import bot as bot_module
@@ -34,8 +42,6 @@ def rodar_bot():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot_module.mensagem_texto))
 
     logger.info("Bot do Telegram iniciado (polling)...")
-    # run_polling precisa rodar na thread principal do seu próprio loop de
-    # eventos asyncio; como estamos numa thread secundária, criamos um loop novo.
     app.run_polling(allowed_updates=Update.ALL_TYPES, close_loop=False, stop_signals=None)
 
 
