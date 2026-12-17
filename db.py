@@ -167,15 +167,22 @@ def inserir_lancamento(chat_id: int, valor: float, categoria: str, descricao: st
 
 
 def resumo_mes(chat_id: int, ano: int, mes: int):
+    """
+    Mesmo ajuste de resumo_mes_todos: usa o mês de referência da fatura
+    (quando o lançamento é de cartão) em vez da data de criação do registro,
+    para que parcelas futuras não contem como gasto do mês atual.
+    """
     prefixo = f"{ano:04d}-{mes:02d}"
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT categoria, SUM(valor) as total
-                FROM lancamentos
-                WHERE chat_id = %s AND tipo = 'gasto' AND substring(criado_em, 1, 7) = %s
-                GROUP BY categoria
+                SELECT l.categoria, SUM(l.valor) as total
+                FROM lancamentos l
+                LEFT JOIN faturas f ON f.id = l.fatura_id
+                WHERE l.chat_id = %s AND l.tipo = 'gasto'
+                  AND COALESCE(f.mes_referencia, substring(l.criado_em, 1, 7)) = %s
+                GROUP BY l.categoria
                 ORDER BY total DESC
                 """,
                 (chat_id, prefixo),
@@ -209,16 +216,28 @@ def ultimos_lancamentos(chat_id: int = None, limite: int = 50):
 
 
 def resumo_mes_todos(ano: int, mes: int):
-    """Resumo agregando todos os chats (uso simples/pessoal)."""
+    """
+    Resumo agregando todos os chats (uso simples/pessoal).
+
+    Usa o mês de REFERÊNCIA do gasto, não a data em que foi digitado/importado:
+    - lançamento com fatura (cartão de crédito): usa faturas.mes_referencia
+    - lançamento sem fatura (débito/fixo confirmado): usa o mês de criado_em
+
+    Isso evita que parcelas futuras (ex: parcela 3/12 cuja fatura só fecha
+    daqui a vários meses) apareçam como gasto do mês atual só porque foram
+    todas cadastradas no sistema hoje.
+    """
     prefixo = f"{ano:04d}-{mes:02d}"
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT categoria, SUM(valor) as total
-                FROM lancamentos
-                WHERE tipo = 'gasto' AND substring(criado_em, 1, 7) = %s
-                GROUP BY categoria
+                SELECT l.categoria, SUM(l.valor) as total
+                FROM lancamentos l
+                LEFT JOIN faturas f ON f.id = l.fatura_id
+                WHERE l.tipo = 'gasto'
+                  AND COALESCE(f.mes_referencia, substring(l.criado_em, 1, 7)) = %s
+                GROUP BY l.categoria
                 ORDER BY total DESC
                 """,
                 (prefixo,),
@@ -229,14 +248,22 @@ def resumo_mes_todos(ano: int, mes: int):
 
 
 def historico_mensal(meses: int = 6):
-    """Total gasto por mês, últimos N meses (todos os chats)."""
+    """
+    Total gasto por mês, últimos N meses (todos os chats).
+
+    Mesmo ajuste de resumo_mes_todos: agrupa pelo mês de REFERÊNCIA
+    (faturas.mes_referencia quando há fatura, senão criado_em), e não
+    pela data em que o lançamento foi digitado/importado no sistema.
+    """
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT substring(criado_em, 1, 7) as mes, SUM(valor) as total
-                FROM lancamentos
-                WHERE tipo = 'gasto'
+                SELECT COALESCE(f.mes_referencia, substring(l.criado_em, 1, 7)) as mes,
+                       SUM(l.valor) as total
+                FROM lancamentos l
+                LEFT JOIN faturas f ON f.id = l.fatura_id
+                WHERE l.tipo = 'gasto'
                 GROUP BY mes
                 ORDER BY mes DESC
                 LIMIT %s
