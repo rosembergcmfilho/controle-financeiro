@@ -441,14 +441,19 @@ async def audio_recebido(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-def main():
+def criar_app():
+    """
+    Monta o Application do telegram com todos os handlers registrados.
+    Única fonte de verdade da lista de comandos: usada tanto ao rodar
+    bot.py sozinho (modo antigo/local) quanto por main.py (modo produção,
+    bot + painel web no mesmo processo). Nunca duplique essa lista em
+    outro lugar — um comando novo só precisa ser adicionado aqui.
+    """
     if not TELEGRAM_TOKEN:
         raise RuntimeError(
             "Defina a variável de ambiente TELEGRAM_TOKEN com o token do seu bot "
             "(obtido no @BotFather)."
         )
-
-    init_db()
 
     app = Application.builder().token(TELEGRAM_TOKEN).build()
 
@@ -471,6 +476,12 @@ def main():
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, audio_recebido))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, mensagem_texto))
 
+    return app
+
+
+def main():
+    init_db()
+    app = criar_app()
     logger.info("Bot iniciado. Aguardando mensagens...")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 

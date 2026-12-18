@@ -28,27 +28,13 @@ def rodar_bot():
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
-    from telegram.ext import Application, CommandHandler, MessageHandler, filters
     from telegram import Update
     import bot as bot_module
 
-    app = Application.builder().token(bot_module.TELEGRAM_TOKEN).build()
-    app.add_handler(CommandHandler("start", bot_module.start))
-    app.add_handler(CommandHandler("ajuda", bot_module.ajuda))
-    app.add_handler(CommandHandler("resumo", bot_module.resumo))
-    app.add_handler(CommandHandler("ultimos", bot_module.ultimos))
-    app.add_handler(CommandHandler("apagar", bot_module.apagar))
-    app.add_handler(CommandHandler("novocartao", bot_module.novocartao))
-    app.add_handler(CommandHandler("cartoes", bot_module.cartoes))
-    app.add_handler(CommandHandler("faturas", bot_module.faturas))
-    app.add_handler(CommandHandler("pagar", bot_module.pagar))
-    app.add_handler(CommandHandler("novofixo", bot_module.novofixo))
-    app.add_handler(CommandHandler("novorecorrente", bot_module.novorecorrente))
-    app.add_handler(CommandHandler("fixos", bot_module.fixos))
-    app.add_handler(CommandHandler("pendentes", bot_module.pendentes))
-    app.add_handler(CommandHandler("confirmar", bot_module.confirmar))
-    app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, bot_module.audio_recebido))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot_module.mensagem_texto))
+    # Única fonte de verdade dos comandos: bot.criar_app(). Nunca duplique
+    # a lista de handlers aqui — um comando novo adicionado em bot.py já
+    # fica disponível em produção automaticamente.
+    app = bot_module.criar_app()
 
     logger.info("Bot do Telegram iniciado (polling)...")
     app.run_polling(allowed_updates=Update.ALL_TYPES, close_loop=False, stop_signals=None)
