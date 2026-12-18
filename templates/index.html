@@ -28,6 +28,7 @@
       --accent: #378ADD;
       --green: #639922;
       --coral: #D85A30;
+      --amber: #BA7517;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
@@ -40,89 +41,168 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text-primary);
-      padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
+      padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
       -webkit-text-size-adjust: 100%;
       overscroll-behavior-y: contain;
     }
-    .container { max-width: 960px; margin: 0 auto; }
-    h1 { font-size: 22px; font-weight: 500; margin: 0 0 4px; }
-    .subtitle { color: var(--text-secondary); font-size: 14px; margin: 0 0 24px; }
-    .grid-metrics {
+    .container { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.2px; }
+    .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 20px; }
+    h2 { font-size: 15px; font-weight: 600; margin: 0 0 14px; letter-spacing: -0.1px; }
+
+    /* ---- Resumo do topo: gasto vs a receber lado a lado ---- */
+    .resumo-topo {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
     }
-    @media (max-width: 480px) {
-      body {
-        padding: calc(16px + var(--safe-top)) calc(14px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(14px + var(--safe-left));
-      }
-      h1 { font-size: 19px; }
-      .grid-metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .metric-card { padding: 12px; }
-      .metric-value { font-size: 19px; }
-      .card { padding: 14px; border-radius: 10px; margin-bottom: 14px; }
-      .charts-row { grid-template-columns: 1fr; gap: 14px; }
-      table { font-size: 12px; }
-      th, td { padding: 6px 4px; }
-      .fatura-card .fatura-valor { font-size: 17px; }
-    }
-    .metric-card {
-      background: #ececea;
-      border-radius: 8px;
+    .resumo-card {
+      border-radius: 14px;
       padding: 16px;
+      color: #fff;
     }
-    .metric-label { font-size: 13px; color: var(--text-secondary); margin: 0 0 4px; }
-    .metric-value { font-size: 24px; font-weight: 500; margin: 0; }
+    .resumo-card.gasto { background: linear-gradient(135deg, #D85A30, #C24A22); }
+    .resumo-card.receber { background: linear-gradient(135deg, #639922, #4F7A1B); }
+    .resumo-card .rotulo { font-size: 12px; opacity: 0.85; margin: 0 0 4px; font-weight: 500; }
+    .resumo-card .valor { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+    .resumo-card .extra { font-size: 11px; opacity: 0.85; margin: 4px 0 0; }
+
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .mini-metric {
+      background: #ececea;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .mini-metric .metric-label { font-size: 11px; color: var(--text-secondary); margin: 0 0 2px; }
+    .mini-metric .metric-value { font-size: 15px; font-weight: 600; margin: 0; }
+
     .card {
       background: var(--card);
       border: 0.5px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
     }
-    .card h2 { font-size: 16px; font-weight: 500; margin: 0 0 16px; }
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .card-header h2 { margin: 0; }
+    .card-header .total-badge { font-size: 13px; font-weight: 600; color: var(--coral); }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; color: var(--text-secondary); font-weight: 500; padding: 6px 8px; border-bottom: 0.5px solid var(--border); }
-    td { padding: 8px; border-top: 0.5px solid var(--border); }
-    .valor-gasto { color: var(--coral); }
-    .valor-receita { color: var(--green); }
-    .empty { color: var(--text-secondary); font-size: 13px; padding: 12px 0; }
-    canvas { max-height: 260px; }
+    th { text-align: left; color: var(--text-secondary); font-weight: 500; padding: 6px 8px; border-bottom: 0.5px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+    td { padding: 9px 8px; border-top: 0.5px solid var(--border); }
+    .valor-gasto { color: var(--coral); font-weight: 500; }
+    .valor-receita { color: var(--green); font-weight: 500; }
+    .empty { color: var(--text-secondary); font-size: 13px; padding: 10px 0; }
+    canvas { max-height: 240px; }
     .charts-row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
+      gap: 16px;
     }
-    .faturas-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+
+    /* ---- Abas de meses (faturas) ---- */
+    .abas-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
     }
-    .fatura-card {
+    .abas-nav::-webkit-scrollbar { display: none; }
+    .aba-btn {
+      flex: 0 0 auto;
       background: #ececea;
-      border-radius: 8px;
-      padding: 14px 16px;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
     }
-    .fatura-card .cartao-nome { font-size: 14px; font-weight: 500; margin: 0 0 2px; }
-    .fatura-card .fatura-mes { font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
-    .fatura-card .fatura-valor { font-size: 20px; font-weight: 500; margin: 0; color: var(--coral); }
-    .badge-paga {
-      display: inline-block;
-      font-size: 11px;
-      color: var(--green);
-      background: #e8f1dd;
-      border-radius: 4px;
-      padding: 2px 8px;
-      margin-top: 6px;
+    .aba-btn.ativa { background: var(--accent); color: #fff; }
+    .aba-painel { display: none; }
+    .aba-painel.ativa { display: block; }
+    .fatura-linha {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 0.5px solid var(--border);
     }
+    .fatura-linha:first-child { border-top: none; }
+    .fatura-linha .cartao-nome { font-size: 14px; font-weight: 500; }
+    .fatura-linha .fatura-valor { font-size: 14px; font-weight: 600; color: var(--coral); }
+    .aba-total {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .aba-total strong { color: var(--coral); }
+
+    /* ---- Fixos: lista compacta ---- */
+    .fixo-linha {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 0.5px solid var(--border);
+      gap: 10px;
+    }
+    .fixo-linha:first-child { border-top: none; }
+    .fixo-info { display: flex; flex-direction: column; min-width: 0; }
+    .fixo-nome { font-size: 13.5px; font-weight: 500; }
+    .fixo-mes { font-size: 11px; color: var(--text-secondary); }
+    .fixo-direita { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+    .fixo-valor { font-size: 14px; font-weight: 600; white-space: nowrap; }
     .badge-pendente {
       display: inline-block;
-      font-size: 11px;
-      color: var(--amber, #BA7517);
+      font-size: 10.5px;
+      color: var(--amber);
       background: #faf1e3;
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+    .confirmar-dica {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 10px;
+    }
+    .confirmar-dica code {
+      background: #ececea;
       border-radius: 4px;
-      padding: 2px 8px;
+      padding: 1px 5px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: calc(14px + var(--safe-top)) calc(12px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      }
+      h1 { font-size: 18px; }
+      .resumo-card .valor { font-size: 19px; }
+      .card { padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+      .charts-row { grid-template-columns: 1fr; gap: 12px; }
+      table { font-size: 12px; }
+      th, td { padding: 7px 5px; }
     }
   </style>
 </head>
@@ -131,42 +211,69 @@
     <h1>Meu controle financeiro</h1>
     <p class="subtitle">Resumo de {{ mes_ano }}</p>
 
-    <div class="grid-metrics">
-      <div class="metric-card">
-        <p class="metric-label">Total gasto no mês</p>
-        <p class="metric-value">R$ {{ "%.2f"|format(total_mes) }}</p>
+    <!-- Gasto do mês x A receber, lado a lado -->
+    <div class="resumo-topo">
+      <div class="resumo-card gasto">
+        <p class="rotulo">Gasto no mês</p>
+        <p class="valor">R$ {{ "%.2f"|format(total_mes) }}</p>
+        {% if total_pendentes_gasto > 0 %}
+        <p class="extra">+ R$ {{ "%.2f"|format(total_pendentes_gasto) }} em fixos a confirmar</p>
+        {% endif %}
       </div>
-      <div class="metric-card">
+      <div class="resumo-card receber">
+        <p class="rotulo">A receber</p>
+        <p class="valor">R$ {{ "%.2f"|format(total_pendentes_receita) }}</p>
+        <p class="extra">{{ pendentes_receita|length }} pendente{{ 's' if pendentes_receita|length != 1 else '' }}</p>
+      </div>
+    </div>
+
+    <div class="mini-metrics">
+      <div class="mini-metric">
         <p class="metric-label">Maior categoria</p>
         <p class="metric-value">{{ maior_categoria }}</p>
       </div>
-      <div class="metric-card">
+      <div class="mini-metric">
         <p class="metric-label">Categorias ativas</p>
         <p class="metric-value">{{ categorias|length }}</p>
       </div>
     </div>
 
+    <!-- Faturas de cartão, em abas por mês -->
     <div class="card">
-      <h2>Faturas de cartão em aberto</h2>
-      {% if faturas_abertas %}
-      <div class="faturas-grid">
-        {% for nome_cartao, mes_ref, total, _id in faturas_abertas %}
-        <div class="fatura-card">
-          <p class="cartao-nome">{{ nome_cartao }}</p>
-          <p class="fatura-mes">Fatura {{ mes_ref }}</p>
-          <p class="fatura-valor">R$ {{ "%.2f"|format(total) }}</p>
-        </div>
+      <div class="card-header">
+        <h2>Faturas de cartão em aberto</h2>
+        <span class="total-badge">R$ {{ "%.2f"|format(total_faturas_abertas) }}</span>
+      </div>
+
+      {% if abas_faturas %}
+      <div class="abas-nav" id="abasNav">
+        {% for aba in abas_faturas %}
+        <button class="aba-btn{{ ' ativa' if loop.first else '' }}" data-aba="mes-{{ loop.index }}" onclick="mostrarAba('mes-{{ loop.index }}', this)">
+          {{ aba.rotulo }}
+        </button>
         {% endfor %}
       </div>
-      <p style="font-size:13px;color:var(--text-secondary);margin:14px 0 0;">
-        Total em aberto: <strong>R$ {{ "%.2f"|format(total_faturas_abertas) }}</strong>
-      </p>
+
+      {% for aba in abas_faturas %}
+      <div class="aba-painel{{ ' ativa' if loop.first else '' }}" id="aba-mes-{{ loop.index }}">
+        {% for nome_cartao, total, fatura_id in aba.faturas %}
+        <div class="fatura-linha">
+          <span class="cartao-nome">{{ nome_cartao }}</span>
+          <span class="fatura-valor">R$ {{ "%.2f"|format(total) }}</span>
+        </div>
+        {% endfor %}
+        <div class="aba-total">
+          <span>Total de {{ aba.rotulo }}</span>
+          <strong>R$ {{ "%.2f"|format(aba.total) }}</strong>
+        </div>
+      </div>
+      {% endfor %}
       {% else %}
       <p class="empty">Nenhuma fatura em aberto. Cadastre um cartão com /novocartao no bot.</p>
       {% endif %}
 
       {% if faturas_pagas %}
-      <p style="font-size:13px;color:var(--text-secondary);margin:20px 0 8px;">Últimas faturas pagas</p>
+      <p style="font-size:12px;color:var(--text-secondary);margin:20px 0 8px;font-weight:500;">Últimas faturas pagas</p>
       <table>
         <thead>
           <tr><th>Cartão</th><th>Fatura</th><th style="text-align:right">Valor</th><th>Pago em</th></tr>
@@ -185,36 +292,57 @@
       {% endif %}
     </div>
 
+    <!-- Despesas fixas -->
     <div class="card">
-      <h2>Pendências — fixos e receitas aguardando confirmação</h2>
-      {% if pendentes %}
-      <table>
-        <thead>
-          <tr><th>Mês</th><th>Nome</th><th>Tipo</th><th style="text-align:right">Valor</th></tr>
-        </thead>
-        <tbody>
-          {% for id_, nome, valor, tipo, categoria, mes_ref, status in pendentes %}
-          <tr>
-            <td>{{ mes_ref }}</td>
-            <td>{{ nome }}</td>
-            <td><span class="badge-pendente">{{ 'receita' if tipo == 'receita' else 'gasto' }}</span></td>
-            <td style="text-align:right" class="{{ 'valor-receita' if tipo == 'receita' else 'valor-gasto' }}">
-              {{ '+' if tipo == 'receita' else '-' }}R$ {{ "%.2f"|format(valor) }}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p style="font-size:13px;color:var(--text-secondary);margin:14px 0 0;">
-        A receber: <strong class="valor-receita">R$ {{ "%.2f"|format(total_pendentes_receita) }}</strong>
-        &nbsp;·&nbsp;
-        A pagar: <strong class="valor-gasto">R$ {{ "%.2f"|format(total_pendentes_gasto) }}</strong>
-      </p>
-      <p style="font-size:12px;color:var(--text-secondary);margin:8px 0 0;">
-        Confirme cada uma no bot com <code>/confirmar &lt;id&gt;</code> (veja o id em <code>/pendentes</code>).
-      </p>
+      <div class="card-header">
+        <h2>Despesas fixas do mês</h2>
+        {% if total_pendentes_gasto > 0 %}
+        <span class="total-badge">R$ {{ "%.2f"|format(total_pendentes_gasto) }}</span>
+        {% endif %}
+      </div>
+      {% if pendentes_gasto %}
+        {% for id_, nome, valor, tipo, categoria, mes_ref, status in pendentes_gasto %}
+        <div class="fixo-linha">
+          <div class="fixo-info">
+            <span class="fixo-nome">{{ nome }}</span>
+            <span class="fixo-mes">{{ mes_ref }} · {{ categoria }}</span>
+          </div>
+          <div class="fixo-direita">
+            <span class="fixo-valor valor-gasto">-R$ {{ "%.2f"|format(valor) }}</span>
+            <span class="badge-pendente">#{{ id_ }} pendente</span>
+          </div>
+        </div>
+        {% endfor %}
+        <p class="confirmar-dica">Confirme no bot com <code>/confirmar &lt;id&gt;</code></p>
       {% else %}
-      <p class="empty">Nenhuma pendência no momento.</p>
+      <p class="empty">Nenhuma despesa fixa pendente no momento.</p>
+      {% endif %}
+    </div>
+
+    <!-- Receitas -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Receitas a confirmar</h2>
+        {% if total_pendentes_receita > 0 %}
+        <span class="total-badge" style="color:var(--green);">R$ {{ "%.2f"|format(total_pendentes_receita) }}</span>
+        {% endif %}
+      </div>
+      {% if pendentes_receita %}
+        {% for id_, nome, valor, tipo, categoria, mes_ref, status in pendentes_receita %}
+        <div class="fixo-linha">
+          <div class="fixo-info">
+            <span class="fixo-nome">{{ nome }}</span>
+            <span class="fixo-mes">{{ mes_ref }}</span>
+          </div>
+          <div class="fixo-direita">
+            <span class="fixo-valor valor-receita">+R$ {{ "%.2f"|format(valor) }}</span>
+            <span class="badge-pendente">#{{ id_ }} pendente</span>
+          </div>
+        </div>
+        {% endfor %}
+        <p class="confirmar-dica">Confirme no bot com <code>/confirmar &lt;id&gt;</code></p>
+      {% else %}
+      <p class="empty">Nenhuma receita pendente no momento.</p>
       {% endif %}
     </div>
 
@@ -264,6 +392,16 @@
   </div>
 
   <script>
+    function mostrarAba(idAba, botao) {
+      document.querySelectorAll('.aba-painel').forEach(function (el) { el.classList.remove('ativa'); });
+      document.querySelectorAll('.aba-btn').forEach(function (el) { el.classList.remove('ativa'); });
+      document.getElementById('aba-' + idAba).classList.add('ativa');
+      botao.classList.add('ativa');
+      if (botao.scrollIntoView) {
+        botao.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
     const corAccent = '#378ADD';
     const corCoral = '#D85A30';
     const corGreen = '#639922';
