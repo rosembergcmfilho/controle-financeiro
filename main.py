@@ -11,6 +11,7 @@ import asyncio
 import logging
 import os
 import threading
+import time
 
 from db import init_db
 
@@ -20,7 +21,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def rodar_bot():
+def _rodar_bot_uma_vez():
     # run_polling precisa de um event loop asyncio associado à thread atual.
     # Como esta função roda numa thread secundária (não a principal), o
     # Python não cria esse loop automaticamente — criamos e registramos
@@ -38,6 +39,26 @@ def rodar_bot():
 
     logger.info("Bot do Telegram iniciado (polling)...")
     app.run_polling(allowed_updates=Update.ALL_TYPES, close_loop=False, stop_signals=None)
+
+
+def rodar_bot():
+    """
+    Supervisor da thread do bot: se o polling cair por qualquer exceção
+    não tratada (rede, Telegram, bug), a thread do Python morre
+    silenciosamente e o painel web continua de pé sem o bot responder a
+    nada — foi exatamente isso que aconteceu em produção (bot parou de
+    responder comandos sem nenhum log de erro). Para não depender de um
+    redeploy manual toda vez que isso acontecer, capturamos a exceção,
+    logamos o traceback completo e reiniciamos o polling automaticamente
+    após uma pausa curta.
+    """
+    while True:
+        try:
+            _rodar_bot_uma_vez()
+            logger.warning("run_polling encerrou sem exceção. Reiniciando em 5s...")
+        except Exception:
+            logger.exception("Bot caiu com uma exceção. Reiniciando em 5s...")
+        time.sleep(5)
 
 
 def main():
