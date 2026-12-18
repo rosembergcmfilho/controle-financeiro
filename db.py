@@ -101,6 +101,15 @@ def init_db():
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS saldo (
+                    chat_id BIGINT PRIMARY KEY,
+                    valor REAL NOT NULL DEFAULT 0,
+                    atualizado_em TEXT
+                )
+                """
+            )
         conn.commit()
         _seed_categorias(conn)
 
@@ -488,9 +497,65 @@ def listar_faturas_abertas(chat_id: int):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# Saldo em conta
+# ---------------------------------------------------------------------------
+
+
+def obter_saldo(chat_id: int) -> float:
+    """Retorna o saldo atual do chat (0 se nunca foi definido)."""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT valor FROM saldo WHERE chat_id = %s", (chat_id,))
+            row = cur.fetchone()
+    return row[0] if row else 0.0
+
+
+def definir_saldo(chat_id: int, valor: float):
+    """Define o saldo absoluto do chat (usado para ajuste manual)."""
+    agora = datetime.now(timezone.utc).isoformat()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO saldo (chat_id, valor, atualizado_em)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (chat_id) DO UPDATE SET valor = EXCLUDED.valor, atualizado_em = EXCLUDED.atualizado_em
+                """,
+                (chat_id, valor, agora),
+            )
+        conn.commit()
+
+
+def ajustar_saldo(chat_id: int, delta: float):
+    """Soma (ou subtrai, se delta negativo) um valor ao saldo atual do chat."""
+    agora = datetime.now(timezone.utc).isoformat()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO saldo (chat_id, valor, atualizado_em)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (chat_id) DO UPDATE
+                    SET valor = saldo.valor + EXCLUDED.valor, atualizado_em = EXCLUDED.atualizado_em
+                """,
+                (chat_id, delta, agora),
+            )
+        conn.commit()
+
+
+def obter_saldo_todos() -> float:
+    """Soma o saldo de todos os chats (uso simples/pessoal no painel web)."""
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COALESCE(SUM(valor), 0) FROM saldo")
+            row = cur.fetchone()
+    return row[0] if row else 0.0
+
+
 def pagar_fatura(chat_id: int, cartao_nome: str):
     """
-    Marca a fatura em aberto do cartão como paga.
+    Marca a fatura em aberto do cartão como paga e desconta o valor do saldo.
     Retorna (ok: bool, mensagem: str).
     """
     cartao = buscar_cartao(chat_id, cartao_nome)
@@ -510,6 +575,13 @@ def pagar_fatura(chat_id: int, cartao_nome: str):
                 return False, f"Não há fatura em aberto para o cartão {nome_real}."
 
             fatura_id, mes_referencia = row
+
+            cur.execute(
+                "SELECT COALESCE(SUM(valor), 0) FROM lancamentos WHERE fatura_id = %s",
+                (fatura_id,),
+            )
+            total_fatura = cur.fetchone()[0]
+
             agora = datetime.now(timezone.utc).isoformat()
             cur.execute(
                 "UPDATE faturas SET status = 'paga', data_pagamento = %s WHERE id = %s",
@@ -517,7 +589,11 @@ def pagar_fatura(chat_id: int, cartao_nome: str):
             )
         conn.commit()
 
-    return True, f"Fatura {mes_referencia} do cartão {nome_real} marcada como paga."
+    ajustar_saldo(chat_id, -total_fatura)
+    return True, (
+        f"Fatura {mes_referencia} do cartão {nome_real} marcada como paga "
+        f"(R$ {total_fatura:.2f} descontado do saldo)."
+    )
 
 
 def listar_faturas_pagas(chat_id: int, limite: int = 12):
@@ -700,8 +776,9 @@ def listar_pendentes(chat_id: int, status: str = "pendente"):
 
 def confirmar_pendente(chat_id: int, pendente_id: int):
     """
-    Confirma uma pendência: cria o lançamento real (gasto ou receita) e
-    marca a pendência como 'confirmada'.
+    Confirma uma pendência: cria o lançamento real (gasto ou receita),
+    marca a pendência como 'confirmada' e ajusta o saldo (soma se receita,
+    subtrai se gasto).
     Retorna (ok: bool, mensagem: str).
     """
     with get_conn() as conn:
@@ -734,8 +811,15 @@ def confirmar_pendente(chat_id: int, pendente_id: int):
             )
         conn.commit()
 
+    delta = valor if tipo == "receita" else -valor
+    ajustar_saldo(chat_id, delta)
+    novo_saldo = obter_saldo(chat_id)
+
     sinal = "Receita" if tipo == "receita" else "Gasto"
-    return True, f"{sinal} confirmado: {nome} — R$ {valor:.2f}"
+    return True, (
+        f"{sinal} confirmado: {nome} — R$ {valor:.2f}\n"
+        f"Saldo atual: R$ {novo_saldo:.2f}"
+    )
 
 
 def gerar_pendentes_do_mes(chat_id: int = None, mes_referencia: str = None):

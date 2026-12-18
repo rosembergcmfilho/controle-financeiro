@@ -15,6 +15,8 @@ Comandos:
   /fixos - lista os débitos fixos e receitas recorrentes cadastrados
   /pendentes - lista pendências (fixos/receitas aguardando confirmação)
   /confirmar <id> - confirma uma pendência (lança como gasto/receita real)
+  /saldo - mostra o saldo atual em conta
+  /ajustarsaldo <valor> - define o saldo atual para um valor exato
   /ajuda   - instruções de uso
 
 Mensagem comum (texto): interpretada como lançamento.
@@ -54,6 +56,8 @@ from db import (
     listar_pendentes,
     confirmar_pendente,
     gerar_pendentes_do_mes,
+    obter_saldo,
+    definir_saldo,
 )
 from parser import parse_mensagem
 
@@ -106,7 +110,12 @@ async def ajuda(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/novorecorrente salario 1100 5 - cadastra uma receita recorrente mensal\n"
         "/fixos - lista seus fixos e receitas recorrentes\n"
         "/pendentes - lista o que está aguardando sua confirmação\n"
-        "/confirmar 3 - confirma a pendência #3, lançando-a como gasto/receita real",
+        "/confirmar 3 - confirma a pendência #3, lançando-a como gasto/receita real\n\n"
+        "*Saldo em conta:*\n"
+        "/saldo - mostra o saldo atual\n"
+        "/ajustarsaldo 1500 - define o saldo atual para esse valor exato\n"
+        "O saldo sobe/desce sozinho sempre que você confirma uma pendência "
+        "(/confirmar) ou marca uma fatura como paga (/pagar)",
         parse_mode=ParseMode.MARKDOWN,
     )
 
@@ -343,6 +352,31 @@ async def apagar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Não encontrei esse lançamento (ou ele não é seu).")
 
 
+async def saldo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    valor = obter_saldo(chat_id)
+    await update.message.reply_text(f"💰 Saldo atual: R$ {valor:.2f}")
+
+
+async def ajustarsaldo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
+    if not context.args:
+        await update.message.reply_text(
+            "Use assim: /ajustarsaldo 1500.00 (define o saldo atual para esse valor exato)"
+        )
+        return
+
+    texto_valor = context.args[0].replace(",", ".")
+    try:
+        novo_valor = float(texto_valor)
+    except ValueError:
+        await update.message.reply_text("Valor inválido. Use um número, ex: /ajustarsaldo 1500.00")
+        return
+
+    definir_saldo(chat_id, novo_valor)
+    await update.message.reply_text(f"💰 Saldo ajustado para R$ {novo_valor:.2f}")
+
+
 async def mensagem_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     texto = update.message.text
@@ -432,6 +466,8 @@ def main():
     app.add_handler(CommandHandler("fixos", fixos))
     app.add_handler(CommandHandler("pendentes", pendentes))
     app.add_handler(CommandHandler("confirmar", confirmar))
+    app.add_handler(CommandHandler("saldo", saldo))
+    app.add_handler(CommandHandler("ajustarsaldo", ajustarsaldo))
     app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, audio_recebido))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, mensagem_texto))
 

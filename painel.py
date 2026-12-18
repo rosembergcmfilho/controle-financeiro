@@ -17,6 +17,7 @@ from db import (
     listar_faturas_abertas_todos,
     listar_faturas_pagas_todos,
     listar_pendentes_todos,
+    obter_saldo_todos,
 )
 
 app = Flask(__name__)
@@ -81,10 +82,28 @@ def index():
     total_pendentes_gasto = sum(p[2] for p in pendentes_gasto)
 
     abas_faturas = _agrupar_faturas_por_mes(faturas_abertas)
+    saldo_atual = obter_saldo_todos()
+
+    # Saldo previsto ao fim do mês:
+    # saldo atual + receitas pendentes do mês - gastos fixos pendentes do mês
+    # - faturas de cartão do mês corrente que ainda estão em aberto (não pagas)
+    mes_referencia_atual = f"{agora.year:04d}-{agora.month:02d}"
+    total_faturas_mes_atual = sum(
+        f[2] for f in faturas_abertas if f[1] == mes_referencia_atual
+    )
+    saldo_previsto = (
+        saldo_atual
+        + total_pendentes_receita
+        - total_pendentes_gasto
+        - total_faturas_mes_atual
+    )
 
     return render_template(
         "index.html",
         mes_ano=f"{agora.month:02d}/{agora.year}",
+        saldo_atual=saldo_atual,
+        saldo_previsto=saldo_previsto,
+        total_faturas_mes_atual=total_faturas_mes_atual,
         total_mes=total_mes,
         categorias=categorias,
         maior_categoria=maior_categoria,
