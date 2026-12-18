@@ -541,7 +541,13 @@ def listar_faturas_pagas(chat_id: int, limite: int = 12):
 
 
 def listar_faturas_abertas_todos():
-    """Mesma coisa que listar_faturas_abertas, mas para todos os chats (uso no painel web)."""
+    """
+    Mesma coisa que listar_faturas_abertas, mas para todos os chats (uso no painel web).
+
+    Ordenado por mês de referência primeiro (e depois por cartão), para que o
+    painel web possa agrupar as faturas em abas por mês em vez de uma lista
+    longa misturando todos os cartões e todos os meses futuros juntos.
+    """
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -552,7 +558,7 @@ def listar_faturas_abertas_todos():
                 LEFT JOIN lancamentos l ON l.fatura_id = f.id
                 WHERE f.status = 'aberta'
                 GROUP BY f.id, c.nome, f.mes_referencia
-                ORDER BY c.nome
+                ORDER BY f.mes_referencia, c.nome
                 """
             )
             rows = cur.fetchall()
